@@ -1,0 +1,111 @@
+# vnc-core
+
+The core of a VNC client in Rust, without any I/O of its own. You give it the bytes a server sent; it
+gives you the bytes to send back and a picture of the screen. Sockets, threads, timeouts and drawing
+stay yours, so the same core runs in a command line tool, on a phone or in a test.
+
+It is written from RFC 6143 and our own measurements; code from GPL clients is not accepted.
+
+Botsun and [Wrangle](https://github.com/ericboehs/wrangle) use it.
+
+## Example
+
+This connects to a VNC server on this computer, waits for the first picture and prints its size and
+the colour of its first pixel.
+
+```rust,no_run
+use std::io::{Read, Write};
+use std::net::TcpStream;
+use vnc_core::{Action, Channel, Client, Config, Event, Profile};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut socket = TcpStream::connect("127.0.0.1:5900")?;
+    let mut client = Client::new(Config::new(Profile::Desktop, Channel::Unverified))?;
+    let mut buffer = [0; 65536];
+    let (mut start, mut end) = (0, 0);
+    loop {
+        let step = client.advance(&buffer[start..end]);
+        start += step.consumed;
+        match step.action {
+            Action::NeedInput => {
+                end = socket.read(&mut buffer)?;
+                start = 0;
+                if end == 0 {
+                    return Err(client.eof().into());
+                }
+            }
+            Action::Yield => (),
+            Action::Send(packet) => socket.write_all(packet.as_ref())?,
+            Action::Event(Event::Update(_)) => {
+                if let Some(frame) = client.frame() {
+                    let size = frame.bounds;
+                    println!("{} x {}: {:?}", size.width, size.height, frame.pixel(0, 0));
+                    return Ok(());
+                }
+            }
+            Action::Event(_) => (),
+            Action::Closed(failure) => return Err(failure.into()),
+        }
+    }
+}
+```
+
+To log in with a VNC password, use `Profile::VncPassword` and say what carries the bytes, for example
+`Channel::LocalTrusted` for an SSH tunnel. After `Event::Ready`, `client.input(...)` makes the bytes
+for keys, the pointer and pasted text.
+
+## What it supports
+
+| | |
+|---|---|
+| Version | RFB 3.8 |
+| Login | none, VNC password |
+| Pictures | ZRLE, CopyRect, Raw, in 32-bit colour |
+| Pointer and size | Cursor and DesktopSize pseudo-encodings |
+| Messages | bell, pasted text in both directions (Latin-1) |
+| Also | asking for a part of the screen, cropping to one monitor, a list of what changed |
+
+It doesn't support:
+
+- RFB 3.3 and 3.7, and servers that offer only another login (TLS, VeNCrypt, Apple's and others).
+- Tight, Hextile, RRE, TRLE and colour maps. A server must send Raw to a client that knows nothing
+  else, so this costs speed, not a picture.
+- Keeping the old picture when the screen changes size: it starts black and is asked for again.
+- Encryption. Bring your own channel.
+
+An [`Extension`](src/extension.rs) can add login types, messages and encodings from a crate of its own.
+
+## Safety rules
+
+**A login needs a channel that deserves it.** VNC's password check is weak, and everything after it is
+sent in the clear. So you say what carries the bytes, and the core refuses to start if that isn't enough.
+It can't check your claim.
+
+| `Channel` | means | allows |
+|---|---|---|
+| `Unverified` (the default) | nothing is known | no login |
+| `LocalTrusted` | loopback, an SSH tunnel, or a VM on this machine; the caller vouches for it | also a VNC password |
+| `VerifiedEncrypted` | encrypted, with the server's identity checked | also an extension's login |
+
+**A server isn't trusted.**
+
+- There is no `unsafe` code, and the crate is linted against indexing, unchecked arithmetic and panics.
+- Every length is checked before memory is set aside, and every step does a bounded amount of work.
+- The first fault ends the connection for good and drops the picture and the login.
+- Logins and packets are overwritten when dropped, and have no `Debug`.
+
+## How it is tested
+
+Recordings of a real server are replayed whole, byte by byte, and split at every position; each must give
+the same picture and the same answers, which a second decoder of ours, in Swift, wrote down. Built
+messages cover what a recording can't: every kind of ZRLE tile, damaged and oversized data, floods, and a
+thousand random mutations. [`tests/fixtures`](tests/fixtures/README.md) says where each file comes from.
+
+```sh
+cargo test
+```
+
+## Licence
+
+MIT, see [LICENSE](./LICENSE). A test checks that every dependency has a licence that allows use in a
+closed, sold app; those licences ask you to pass on their notices.

@@ -1,0 +1,32 @@
+[package]
+name = "vnc-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "A VNC (RFB 3.8) client core that does no I/O of its own"
+repository = "https://github.com/ericboehs/vnc-core"
+license = "MIT"
+readme = "README.md"
+keywords = ["vnc", "rfb", "remote-desktop", "sans-io"]
+categories = ["network-programming"]
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[dependencies]
+des = { version = "0.8.1", features = ["zeroize"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
+zeroize = "1.9.2"
+
+[dev-dependencies]
+base64 = "0.22.1"
+serde_json = "1"
+sha2 = "0.10.9"
+
+# The tests decode every recording at every split; without optimization that takes minutes.
+[profile.dev]
+opt-level = 2
