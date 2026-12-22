@@ -1,4 +1,4 @@
-# vnc-core
+# ![vnc-core: pure Rust VNC client core](https://raw.githubusercontent.com/ericboehs/vnc-core/main/docs/images/banner.png)
 
 The core of a VNC client in Rust, without any I/O of its own. You give it the bytes a server sent; it
 gives you the bytes to send back and a picture of the screen. Sockets, threads, timeouts and drawing
