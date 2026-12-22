@@ -40,6 +40,7 @@ use std::fmt;
 pub type SecretBytes = Zeroizing<Vec<u8>>;
 
 /// How to log in.
+#[non_exhaustive]
 pub enum Profile {
     /// Security type 1: no login (RFC 6143, 7.2.1).
     Desktop,
@@ -68,6 +69,7 @@ pub enum Channel {
 
 /// How large a screen the server may announce.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SizePolicy {
     /// At most 4096 pixels on a side.
     Standard,
@@ -76,7 +78,8 @@ pub enum SizePolicy {
     Large,
 }
 
-/// The settings of a connection.
+/// The settings of a connection. Make one with [`Config::new`], then set what differs.
+#[non_exhaustive]
 pub struct Config {
     /// How to log in.
     pub profile: Profile,

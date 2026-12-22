@@ -392,3 +392,31 @@ fn nothing_after_closing() {
         Err(InputError::Closed(Failure::Closed))
     ));
 }
+
+#[test]
+fn a_server_that_only_supplies_text_is_still_asked_for_it() {
+    let (mut c, mut seen) = client(true);
+    // Its caps say what it takes: requests, but no format of ours.
+    feed(&mut c, &mut seen, &server(CAPS | REQUEST, &[]));
+    seen.sent.clear();
+    feed(&mut c, &mut seen, &server(NOTIFY | TEXT, &[]));
+    assert_eq!(sent(&seen.sent[0]), (REQUEST | TEXT, vec![]));
+}
+
+#[test]
+fn a_refused_offer_leaves_the_earlier_one() {
+    let (mut c, mut seen) = client(true);
+    feed(&mut c, &mut seen, &caps(ALL, 0));
+    c.offer_text("first").unwrap().unwrap();
+    assert!(matches!(
+        c.offer_text(&"a".repeat((256 << 10) + 1)),
+        Err(InputError::TooLong)
+    ));
+    assert!(matches!(
+        c.offer_text(&"\n".repeat(200_000)),
+        Err(InputError::TooLong)
+    ));
+    seen.sent.clear();
+    feed(&mut c, &mut seen, &server(REQUEST | TEXT, &[]));
+    assert_eq!(provided(&seen.sent[0]), "first");
+}

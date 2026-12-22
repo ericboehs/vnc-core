@@ -25,6 +25,11 @@ ask for it. We read a `provide` only as far as the text it declares, so its zlib
 be finished. We choose to accept a missing trailing NUL and replace invalid UTF-8 with U+FFFD.
 A message without `caps` that names several actions or a reserved action is ignored.
 
+On a Mac's Screen Sharing (macOS 27 in a virtual machine, 2026-12-22, logged in with Apple's
+security type 30) we saw no extended clipboard `caps`, and a ClientCutText with Latin-1 text left
+the Mac's clipboard empty instead of setting it. The core doesn't work around this: a caller may
+want not to send cut text to a Mac at all.
+
 On display wake we saw a Mac send an almost black ZRLE rectangle over a picture it had just
 sent, causing a black flash. Our workaround is off unless an extension requests it. For the
 same bounds as the previous non-dark ZRLE rectangle, we skip one redraw if it covers at least

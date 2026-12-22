@@ -152,7 +152,7 @@ impl Clipboard {
         }
         // Without `caps`, a message holds one action. Anything else is left alone.
         Ok(match flags & 0xff00_0000 {
-            NOTIFY if text && self.takes(REQUEST | TEXT_FORMAT) => {
+            NOTIFY if text && self.takes(REQUEST) => {
                 Answer::Send(message(REQUEST | TEXT_FORMAT, &[])?)
             }
             PEEK if self.takes(NOTIFY) => {
@@ -185,9 +185,9 @@ impl<E: Extension> Client<E> {
     ///
     /// `Ok(None)` means the server won't take this offer: send [`Input::CutText`], which only
     /// carries Latin-1. Sending [`Input::CutText`] later does not withdraw a successful offer.
+    /// An offer that is refused leaves the earlier one in place.
     pub fn offer_text(&mut self, text: &str) -> Result<Option<Packet>, InputError> {
         self.ready()?;
-        self.clipboard.offered = None;
         if !self.takes_utf8_text() {
             return Ok(None);
         }

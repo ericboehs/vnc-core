@@ -1,6 +1,6 @@
 [package]
 name = "vnc-core"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.88"
 description = "A VNC (RFB 3.8) client core that does no I/O of its own"

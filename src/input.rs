@@ -1,6 +1,7 @@
 use super::*;
 
 /// Something to send to the server.
+#[non_exhaustive]
 pub enum Input<'a> {
     /// The pointer's place and buttons.
     Pointer {
@@ -25,6 +26,7 @@ pub enum Input<'a> {
 
 /// Why input wasn't accepted.
 #[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum InputError {
     /// The handshake isn't over; wait for [`Event::Ready`].
     NotReady,
