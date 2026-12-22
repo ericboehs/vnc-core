@@ -6,7 +6,7 @@ stay yours, so the same core runs in a command line tool, on a phone or in a tes
 
 It is written from RFC 6143 and our own measurements; code from GPL clients is not accepted.
 
-Botsun and [Wrangle](https://github.com/ericboehs/wrangle) use it.
+It was written for Botsun, an app for talking to coding agents, and for [Wrangle](https://github.com/ericboehs/wrangle).
 
 ## Example
 
