@@ -68,6 +68,16 @@ pub trait Extension {
         &[]
     }
 
+    #[doc = "Encodings accepted on input without asking for them in SetEncodings."]
+    fn receive_only_encodings(&self) -> &[i32] {
+        &[]
+    }
+
+    #[doc = "Exclude a leading `Next::Read(2)` length field from this encoding's payload budget. Only the first step of each rectangle qualifies."]
+    fn has_u16_length_prefix(&self, _code: i32) -> bool {
+        false
+    }
+
     /// Further server message types.
     fn messages(&self) -> &[u8] {
         &[]
@@ -104,6 +114,7 @@ impl Extension for NoExtension {
 pub(super) struct Wanted {
     read: usize,
     skip: usize,
+    pub prefix: bool,
 }
 
 impl<E: Extension> Client<E> {
@@ -123,6 +134,7 @@ impl<E: Extension> Client<E> {
         }
         let field = Zeroizing::new(std::mem::take(&mut self.field));
         self.wanted.read = 0;
+        let prefix = std::mem::take(&mut self.wanted.prefix);
         let next = self.extension.step(part, &field);
         match next.map_err(Failure::Extension)? {
             Next::Read(n) => self.wanted.read = usize::from(n),
@@ -138,7 +150,7 @@ impl<E: Extension> Client<E> {
                 return Ok(event.map_or(Action::Yield, Action::Event));
             }
         }
-        if matches!(part, Part::Encoding(_)) {
+        if matches!(part, Part::Encoding(_)) && !(prefix && self.wanted.read == 2) {
             self.charge(self.wanted.read.saturating_add(self.wanted.skip))?;
         }
         Ok(Action::Yield)

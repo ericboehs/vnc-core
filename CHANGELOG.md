@@ -6,8 +6,9 @@
   `Client::offer_text`. `Config` has a new field and `InputError` a new case, `TooLong`.
 - `Config`, `Profile`, `SizePolicy`, `Input`, `InputError`, `Part` and `Next` are `#[non_exhaustive]`:
   make a `Config` with `Config::new`, and give a `match` on the others a wildcard arm.
+- Extensions can accept unadvertised encodings and opt into payload-only accounting for a leading two-byte length. Both options default off.
 
-## 0.1.0 (unreleased)
+## 0.1.0
 
 The first public version.
 

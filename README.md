@@ -79,6 +79,10 @@ It doesn't support:
 - Encryption. Bring your own channel.
 
 An [`Extension`](src/extension.rs) can add login types, messages and encodings from a crate of its own.
+Only `encodings()` adds requests to SetEncodings. `receive_only_encodings()` accepts additional
+codes without advertising them. Built-in encodings always take precedence. By default every read
+and skip counts toward the shared 4 MiB per-update budget. For codes with `has_u16_length_prefix`,
+only a `Next::Read(2)` returned by the rectangle's very first step is exempt.
 
 ## Safety rules
 

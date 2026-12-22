@@ -147,7 +147,11 @@ impl<E: Extension> Client<E> {
         if let Some(state) = self.pseudo(encoding, rect)? {
             return Ok(Stage::Pseudo(state));
         }
-        if !matches!(encoding, 0 | 1 | 16) && self.extension.encodings().contains(&encoding) {
+        if !matches!(encoding, 0 | 1 | 16)
+            && (self.extension.encodings().contains(&encoding)
+                || self.extension.receive_only_encodings().contains(&encoding))
+        {
+            self.wanted.prefix = self.extension.has_u16_length_prefix(encoding);
             return Ok(Stage::Extension(Part::Encoding(encoding)));
         }
         rect.inside(self.screen.bounds)?;
