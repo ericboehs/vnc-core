@@ -13,6 +13,7 @@
 )]
 
 mod auth;
+mod clipboard;
 mod crop;
 mod extension;
 mod frame;
@@ -86,6 +87,9 @@ pub struct Config {
     /// Memory the caller can spare. With [`SizePolicy::Large`], a screen may take a quarter of
     /// what is left after 128 MiB.
     pub available_bytes: Option<u64>,
+    /// Ask for the extended clipboard, which carries UTF-8 text both ways; see
+    /// [`Client::offer_text`]. Off unless set.
+    pub extended_clipboard: bool,
 }
 
 impl Config {
@@ -101,6 +105,7 @@ impl Config {
             profile,
             channel,
             available_bytes: None,
+            extended_clipboard: false,
         }
     }
 
@@ -221,7 +226,8 @@ pub enum Event {
     ColourMap,
     /// The server has new text to paste.
     CutText(String),
-    /// The server has new text to paste, but it is over 8192 bytes and was skipped.
+    /// The server has new text to paste, but it was skipped: it is over 8192 bytes, or over
+    /// 256 KiB with the extended clipboard.
     CutTextTooLong,
     /// For an [`Extension`], with a code of its own.
     Extension(u16),
@@ -258,6 +264,7 @@ pub struct Client<E: Extension = NoExtension> {
     phase: handshake::Phase,
     security: u8,
     requests: interest::Requests,
+    clipboard: clipboard::Clipboard,
     extension: E,
     wanted: extension::Wanted,
     field: Vec<u8>,
@@ -293,6 +300,7 @@ impl<E: Extension> Client<E> {
             extras: pseudo::Extras::default(),
             security: 0,
             requests: interest::Requests::default(),
+            clipboard: clipboard::Clipboard::default(),
             extension,
             wanted: extension::Wanted::default(),
             phase: handshake::Phase::Version,
@@ -341,6 +349,7 @@ impl<E: Extension> Client<E> {
         self.screen = frame::Screen::default();
         self.decoder.zrle = zrle::Zrle::default();
         self.field.clear();
+        self.clipboard.close();
         *self.failure.get_or_insert(reason)
     }
 

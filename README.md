@@ -63,6 +63,7 @@ for keys, the pointer and pasted text.
 | Pictures | ZRLE, CopyRect, Raw, in 32-bit colour |
 | Pointer and size | Cursor and DesktopSize pseudo-encodings |
 | Messages | bell, pasted text in both directions (Latin-1) |
+| Extended clipboard | UTF-8 text both ways, up to 256 KiB; off unless `Config::extended_clipboard` is set |
 | Also | asking for a part of the screen, cropping to one monitor, a list of what changed |
 
 It doesn't support:

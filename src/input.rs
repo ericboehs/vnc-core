@@ -19,7 +19,7 @@ pub enum Input<'a> {
         down: bool,
     },
     /// Text for the server to paste. Only Latin-1 can be sent: anything else becomes `?`, and the
-    /// text ends after 8192 characters.
+    /// text ends after 8192 characters. This does not withdraw an earlier [`Client::offer_text`].
     CutText(&'a str),
 }
 
@@ -30,6 +30,8 @@ pub enum InputError {
     NotReady,
     /// The connection is over.
     Closed(Failure),
+    /// The text is over 256 KiB as it would travel.
+    TooLong,
 }
 
 impl fmt::Display for InputError {
@@ -37,6 +39,7 @@ impl fmt::Display for InputError {
         match self {
             Self::NotReady => write!(f, "the VNC handshake isn't over"),
             Self::Closed(failure) => failure.fmt(f),
+            Self::TooLong => write!(f, "the text is too long for the clipboard"),
         }
     }
 }

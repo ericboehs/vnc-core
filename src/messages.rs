@@ -7,6 +7,7 @@ pub(super) enum Other {
     Map,
     Cut,
     Text(usize),
+    Extended(usize),
     Drain(usize, After),
 }
 
@@ -61,7 +62,7 @@ impl<E: Extension> Client<E> {
         let length = match state {
             Map => 5,
             Cut => 7,
-            Text(n) => n,
+            Text(n) | Extended(n) => n,
             Drain(n, after) => return self.drain(input, n, after),
         };
         if !self.gather(input, length)? {
@@ -74,7 +75,17 @@ impl<E: Extension> Client<E> {
                 self.more(Drain(count.saturating_mul(6), After::Map))
             }
             (Cut, [_, _, _, tail @ ..]) => {
-                let n = number(tail)? as usize;
+                let n = number(tail)?;
+                // A negative length is the extended clipboard's, when it was asked for.
+                if self.config.extended_clipboard && (n as i32) < 0 {
+                    let n = (n as i32).unsigned_abs() as usize;
+                    return self.more(if n <= clipboard::MESSAGE {
+                        Extended(n)
+                    } else {
+                        Drain(n, After::Long)
+                    });
+                }
+                let n = n as usize;
                 self.more(if n <= 8192 {
                     Text(n)
                 } else {
@@ -82,6 +93,18 @@ impl<E: Extension> Client<E> {
                 })
             }
             (Text(_), bytes) => self.notify(Event::CutText(latin1(bytes)?)),
+            (Extended(_), bytes) => match self.clipboard.receive(bytes)? {
+                clipboard::Answer::Text(text) => self.notify(Event::CutText(text)),
+                clipboard::Answer::TooLong => self.notify(Event::CutTextTooLong),
+                clipboard::Answer::Send(packet) => {
+                    self.decoder.stage = Stage::Message;
+                    Ok(Action::Send(packet))
+                }
+                clipboard::Answer::Nothing => {
+                    self.decoder.stage = Stage::Message;
+                    Ok(Action::Yield)
+                }
+            },
             _ => Err(Failure::Protocol),
         }
     }
