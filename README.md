@@ -70,6 +70,10 @@ It doesn't support:
 - RFB 3.3 and 3.7, and servers that offer only another login (TLS, VeNCrypt, Apple's and others).
 - Tight, Hextile, RRE, TRLE and colour maps. A server must send Raw to a client that knows nothing
   else, so this costs speed, not a picture.
+- Reading the refusal reason when security type 1 (no login) fails. The core stops at the
+  SecurityResult code instead (RFC 6143 §7.1.3).
+- Converting line endings for ClientCutText. Carriage returns pass through unchanged; give
+  `Input::CutText` LF-only text to comply with RFC 6143 §7.5.6.
 - Keeping the old picture when the screen changes size: it starts black and is asked for again.
 - Encryption. Bring your own channel.
 
