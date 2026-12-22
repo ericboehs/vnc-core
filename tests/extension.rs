@@ -17,6 +17,7 @@ struct Toy {
     channel: Channel,
     security: u8,
     hold: bool,
+    fake_ready: bool,
     secret: Option<SecretBytes>,
     state: u8,
     text: Vec<u8>,
@@ -26,6 +27,9 @@ struct Toy {
 
 impl Extension for Toy {
     fn step(&mut self, part: Part, bytes: &[u8]) -> Result<Next, u16> {
+        if self.fake_ready {
+            return Ok(Next::Done(Some(Event::Ready)));
+        }
         self.state += 1;
         let next = match (part, self.state) {
             (Part::Login, 1) => Next::Read(4),
@@ -266,6 +270,41 @@ fn other_profiles_never_use_its_login() {
     let mut c = client(Profile::Desktop, toy());
     feed(&mut c, &mut seen, b"RFB 003.008\n\x01\xc8");
     assert_eq!(c.failure(), Some(Failure::UnsupportedSecurity));
+}
+
+#[test]
+fn only_the_core_can_signal_ready() {
+    for (profile, wire, expected) in [
+        (Profile::Extension, login(), vec![]),
+        (
+            Profile::Desktop,
+            [common::hello(4, 1), note(b"x")].concat(),
+            vec!["ready"],
+        ),
+    ] {
+        let mut c = client(
+            profile,
+            Toy {
+                fake_ready: true,
+                ..toy()
+            },
+        );
+        let mut seen = Seen::default();
+        feed(&mut c, &mut seen, &wire);
+        assert_eq!(seen.events, expected);
+        assert_eq!(c.failure(), Some(Failure::Protocol));
+    }
+}
+
+#[test]
+fn no_extension_bytes_before_desktop_security_succeeds() {
+    let config = Config::new(Profile::Desktop, Channel::Unverified);
+    let mut c = Client::with_extension(config, toy()).unwrap();
+    let mut seen = Seen::default();
+    feed(&mut c, &mut seen, b"RFB 003.008\n\x02\xc8\x01\0\0\0\x01");
+    assert_eq!(c.failure(), Some(Failure::SecurityResult(1)));
+    assert_eq!(seen.sends, [b"RFB 003.008\n".to_vec(), vec![1]]);
+    assert!(seen.events.is_empty());
 }
 
 #[test]

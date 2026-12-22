@@ -87,6 +87,11 @@ It can't check your claim.
 | `LocalTrusted` | loopback, an SSH tunnel, or a VM on this machine; the caller vouches for it | also a VNC password |
 | `VerifiedEncrypted` | encrypted, with the server's identity checked | also an extension's login |
 
+**Extensions are trusted code.** Before the server accepts the security type, an extension can send
+only replies in its own selected login exchange. Only the core emits `Event::Ready`. After a successful
+SecurityResult, even with no login, an extension can send arbitrary bytes in a greeting or message
+reply. Its `channel()` must cover those bytes too; it can raise the profile's minimum, never lower it.
+
 **A server isn't trusted.**
 
 - There is no `unsafe` code, and the crate is linted against indexing, unchecked arithmetic and panics.

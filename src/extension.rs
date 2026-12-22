@@ -22,6 +22,7 @@ pub enum Next {
     /// To send this, then go on.
     Send(SecretBytes),
     /// Nothing more: the part is over. The event, if any, goes to the caller.
+    /// Returning [`Event::Ready`] closes the connection with [`Failure::Protocol`].
     Done(Option<Event>),
 }
 
@@ -31,7 +32,11 @@ pub enum Next {
 /// extension names, and handles its own numbers itself even if an extension names them too.
 ///
 /// A login of an extension ([`Profile::Extension`]) always needs [`Channel::VerifiedEncrypted`].
-/// The core checks that, and an extension can't lower it.
+/// Before SecurityResult succeeds, the only extension bytes sent are [`Next::Send`] replies
+/// during [`Part::Login`] for the selected extension security type. Only the core signals ready.
+///
+/// Extensions are trusted code. The core doesn't inspect their replies, greetings or messages.
+/// Set [`Extension::channel`] for everything you send, even with a built-in profile.
 pub trait Extension {
     /// Goes on with `part`. `bytes` is what the last [`Next::Read`] asked for, and empty at the
     /// start of a part and after any other answer. An error ends the connection with
@@ -121,6 +126,7 @@ impl<E: Extension> Client<E> {
             Next::Read(n) => self.wanted.read = usize::from(n),
             Next::Skip(n) => self.wanted.skip = n as usize,
             Next::Send(bytes) => return Ok(Action::Send(Packet(bytes))),
+            Next::Done(Some(Event::Ready)) => return Err(Failure::Protocol),
             Next::Done(event) => {
                 match part {
                     Part::Login => self.phase = handshake::Phase::Result,
