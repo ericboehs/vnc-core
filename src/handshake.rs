@@ -106,11 +106,16 @@ impl<E: Extension> Client<E> {
                 }
                 Encodings => {
                     let more = self.extension.encodings();
+                    let clipboard = self
+                        .config
+                        .extended_clipboard
+                        .then_some(clipboard::ENCODING);
                     let count = ENCODINGS.len().saturating_add(more.len());
+                    let count = count.saturating_add(usize::from(clipboard.is_some()));
                     let count = u16::try_from(count).map_err(|_| Failure::Protocol)?;
                     let mut wire = vec![2, 0];
                     wire.extend(count.to_be_bytes());
-                    for encoding in ENCODINGS.iter().chain(more) {
+                    for encoding in ENCODINGS.iter().chain(clipboard.iter()).chain(more) {
                         wire.extend(encoding.to_be_bytes());
                     }
                     return self.send(Request, &wire);

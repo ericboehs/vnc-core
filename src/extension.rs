@@ -2,6 +2,7 @@ use super::*;
 
 /// The part of the protocol an [`Extension`] is reading.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Part {
     /// Its security type was chosen; the login follows.
     Login,
@@ -12,6 +13,7 @@ pub enum Part {
 }
 
 /// What an [`Extension`] wants next.
+#[non_exhaustive]
 pub enum Next {
     /// This many bytes from the server, in one piece. The type is the limit: a server can't make
     /// the core set aside more than 64 KiB. `Read(0)` splits long work: the caller gets

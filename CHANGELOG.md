@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- The extended clipboard, off unless `Config::extended_clipboard` is set: UTF-8 text both ways, with
+  `Client::offer_text`. `Config` has a new field and `InputError` a new case, `TooLong`.
+- `Config`, `Profile`, `SizePolicy`, `Input`, `InputError`, `Part` and `Next` are `#[non_exhaustive]`:
+  make a `Config` with `Config::new`, and give a `match` on the others a wildcard arm.
+
 ## 0.1.0 (unreleased)
 
 The first public version.
