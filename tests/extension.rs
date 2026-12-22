@@ -211,6 +211,8 @@ fn every_split_gives_the_same() {
         (seen, c.extension().labels.clone(), c.failure())
     };
     let whole = run(0);
+    assert_eq!(whole.2, None);
+    assert_eq!(whole.1.len(), 2);
     for cut in 1..=wire.len() {
         assert_eq!(run(cut), whole, "{cut}");
     }
